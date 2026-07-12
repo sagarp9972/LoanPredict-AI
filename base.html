@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}LoanPredict AI{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<header>
+  <div class="header-inner">
+    <a href="/" class="logo">
+      <span class="logo-icon">🏦</span>
+      <div>
+        <span class="logo-title">LoanPredict AI</span>
+        <span class="logo-sub">7 Loan Types</span>
+      </div>
+    </a>
+    <nav id="mainNav">
+      <a href="/">Home</a>
+      <a href="/all-loans">All Loans</a>
+      <a href="/my-loans">My Bookings</a>
+      <a href="/profile">My Profile</a>
+    </nav>
+    <div class="header-right">
+      <a href="/notifications" class="notif-btn" id="notifBtn" title="Notifications">
+        🔔<span class="notif-badge hidden" id="notifBadge">0</span>
+      </a>
+      <span class="user-name-plain">{{ current_user.full_name.split()[0] }}</span>
+      <a href="/logout" class="btn-logout">Logout</a>
+      <button class="nav-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')">☰</button>
+    </div>
+  </div>
+</header>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-wrap">
+    {% for cat, msg in messages %}
+    <div class="flash flash-{{ cat }}">{{ msg }}<span onclick="this.parentElement.remove()">×</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer>
+  <p>LoanPredict AI · Flask · SQLite</p>
+  <p class="footer-note">For educational / internship purposes only.</p>
+</footer>
+
+{% block scripts %}{% endblock %}
+
+<script>
+// Poll notification count every 30s
+{% if current_user.is_authenticated %}
+function checkNotifs() {
+  fetch('/notifications/count', {credentials:'same-origin'})
+    .then(r => r.json()).then(j => {
+      const badge = document.getElementById('notifBadge');
+      if (badge) {
+        if (j.count > 0) {
+          badge.textContent = j.count > 9 ? '9+' : j.count;
+          badge.classList.remove('hidden');
+        } else { badge.classList.add('hidden'); }
+      }
+    }).catch(() => {});
+}
+checkNotifs();
+setInterval(checkNotifs, 30000);
+{% endif %}
+</script>
+</body>
+</html>

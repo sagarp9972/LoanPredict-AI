@@ -1,0 +1,105 @@
+{% extends "admin_base.html" %}
+{% block title %}User — {{ u.full_name }}{% endblock %}
+{% block page_title %}👤 {{ u.full_name }}{% endblock %}
+{% block content %}
+
+<div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+  
+  <button class="btn-action-red" onclick="deleteUser({{ u.id }})">🗑️ Delete User</button>
+  <a href="/admin/users" class="btn-action-gray">← All Users</a>
+</div>
+
+<div class="admin-detail-grid">
+  <div class="admin-detail-card">
+    <div class="admin-detail-title">👤 Personal Details</div>
+    <div class="adr"><span>Full Name</span><span><strong>{{ u.full_name }}</strong></span></div>
+    <div class="adr"><span>Email</span><span>{{ u.email }}</span></div>
+    <div class="adr"><span>Phone</span><span>{{ u.phone }}</span></div>
+    <div class="adr"><span>Date of Birth</span><span>{{ u.dob }}</span></div>
+    <div class="adr"><span>Address</span><span>{{ u.address }}</span></div>
+    <div class="adr"><span>Member Since</span><span>{{ u.created_at.strftime('%d %b %Y') }}</span></div>
+    <div class="adr"><span>Total Applications</span><span>{{ bookings|length }}</span></div>
+  </div>
+
+  <div class="admin-detail-card">
+    <div class="admin-detail-title">📊 Loan Summary</div>
+    <div class="adr"><span>Total Applications</span><span>{{ bookings|length }}</span></div>
+    <div class="adr"><span>Pending</span><span class="pill-pending">{{ bookings|selectattr('status','equalto','Pending')|list|length }}</span></div>
+    <div class="adr"><span>Active</span><span class="pill-active">{{ bookings|selectattr('status','equalto','Active')|list|length }}</span></div>
+    <div class="adr"><span>Closed</span><span class="pill-closed">{{ bookings|selectattr('status','equalto','Closed')|list|length }}</span></div>
+    <div class="adr"><span>Rejected</span><span class="pill-rejected">{{ bookings|selectattr('status','equalto','Rejected')|list|length }}</span></div>
+    <div class="adr"><span>Total Borrowed</span><span style="color:#16A34A"><strong>₹{{ "{:,.0f}".format(bookings|selectattr('status','in',['Active','Closed'])|sum(attribute='loan_amount')) }}</strong></span></div>
+    <div class="adr"><span>Total Paid</span><span>₹{{ "{:,.0f}".format(bookings|sum(attribute='amount_paid')) }}</span></div>
+  </div>
+
+  <div class="admin-detail-card">
+    <div class="admin-detail-title">💬 Send Message to User</div>
+    <div class="approve-note-wrap" style="margin-top:10px">
+      <label>Message Title</label>
+      <input type="text" id="msgTitle" placeholder="e.g. Document Update Required"
+             style="width:100%;padding:8px 12px;border:1.5px solid #e2e8f0;border-radius:7px;font-size:13px;margin-bottom:8px;outline:none"/>
+      <label>Message</label>
+      <textarea id="msgBody" rows="3" placeholder="Type your message here..."></textarea>
+    </div>
+    <button class="btn-action-blue" onclick="sendMsg()">📨 Send Message</button>
+    <p id="msgStatus" class="action-msg hidden"></p>
+  </div>
+</div>
+
+{% if bookings %}
+<div class="admin-table-card" style="margin-top:20px">
+  <div class="admin-table-title">🏦 All Loan Applications</div>
+  <div style="overflow-x:auto">
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Loan</th><th>Amount</th><th>EMI</th><th>Paid</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ loan_types[b.loan_type]['icon'] if b.loan_type in loan_types else '🏦' }} {{ b.loan_name }}</strong></td>
+          <td>₹{{ "{:,.0f}".format(b.loan_amount) }}</td>
+          <td style="color:#16A34A">₹{{ "{:,.0f}".format(b.emi) }}/mo</td>
+          <td>₹{{ "{:,.0f}".format(b.amount_paid) }}</td>
+          <td>
+            {% if b.status=='Pending' %}<span class="pill-pending">⏳ Pending</span>
+            {% elif b.status=='Active' %}<span class="pill-active">✅ Active</span>
+            {% elif b.status=='Closed' %}<span class="pill-closed">🏁 Paid</span>
+            {% else %}<span class="pill-rejected">❌ Rejected</span>{% endif %}
+          </td>
+          <td>{{ b.booking_date.strftime('%d %b %Y') }}</td>
+          <td><a href="/admin/booking/{{ b.id }}" class="btn-action-blue">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function sendMsg() {
+  const title = document.getElementById('msgTitle').value.trim() || 'Message from Admin';
+  const body  = document.getElementById('msgBody').value.trim();
+  const statusEl = document.getElementById('msgStatus');
+  if(!body){statusEl.textContent='⚠️ Please enter a message.';statusEl.style.color='#dc2626';statusEl.classList.remove('hidden');return;}
+  const res  = await fetch('/admin/send-message',{method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({user_id:{{ u.id }},title:title,message:body})});
+  const json = await res.json();
+  statusEl.textContent = json.status==='success' ? '✅ Message sent.' : '⚠️ '+json.message;
+  statusEl.style.color  = json.status==='success' ? '#16a34a' : '#dc2626';
+  statusEl.classList.remove('hidden');
+  if(json.status==='success'){document.getElementById('msgBody').value='';document.getElementById('msgTitle').value='';}
+}
+
+async function deleteUser(uid) {
+  if(!confirm('Delete this user and ALL their loan data? This cannot be undone.')) return;
+  const res  = await fetch('/admin/user/'+uid+'/delete',{method:'POST',credentials:'same-origin'});
+  const json = await res.json();
+  if(json.status==='success') window.location.href='/admin/users';
+  else alert(json.message||'Failed to delete.');
+}
+</script>
+{% endblock %}

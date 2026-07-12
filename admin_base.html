@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Admin Panel{% endblock %} — LoanPredict AI</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link rel="stylesheet" href="/static/css/admin.css"/>
+</head>
+<body class="admin-body">
+
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-icon">🛡️</span>
+      <div>
+        <span class="sidebar-title">Admin Panel</span>
+        <span class="sidebar-sub">LoanPredict AI</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="/admin" class="snav-link {% if request.path == '/admin' %}active{% endif %}">
+        <span>📊</span> Dashboard
+        {% if pending_count is defined and pending_count > 0 %}
+        <span class="sidebar-badge">{{ pending_count }}</span>
+        {% endif %}
+      </a>
+      <a href="/admin/bookings?status=Pending" class="snav-link {% if request.args.get('status')=='Pending' %}active{% endif %}">
+        <span>⏳</span> Pending
+        {% if pending_count is defined and pending_count > 0 %}
+        <span class="sidebar-badge">{{ pending_count }}</span>
+        {% endif %}
+      </a>
+      <a href="/admin/bookings?status=Active" class="snav-link {% if request.args.get('status')=='Active' %}active{% endif %}">
+        <span>✅</span> Active Loans
+      </a>
+      <a href="/admin/bookings?status=Closed" class="snav-link {% if request.args.get('status')=='Closed' %}active{% endif %}">
+        <span>🏁</span> Closed Loans
+      </a>
+      <a href="/admin/bookings?status=Rejected" class="snav-link {% if request.args.get('status')=='Rejected' %}active{% endif %}">
+        <span>❌</span> Rejected
+      </a>
+      <a href="/admin/bookings" class="snav-link {% if request.path == '/admin/bookings' and not request.args.get('status') %}active{% endif %}">
+        <span>🏦</span> All Bookings
+      </a>
+      <a href="/admin/users" class="snav-link {% if request.path == '/admin/users' %}active{% endif %}">
+        <span>👥</span> All Users
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span class="sidebar-admin-name">👤 {{ current_user.full_name.split()[0] }}</span>
+      <a href="/admin/logout" class="sidebar-logout">Logout</a>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="admin-main">
+    <!-- Top bar with notifications -->
+    <div class="admin-topbar">
+      <h2 class="admin-page-title">{% block page_title %}Dashboard{% endblock %}</h2>
+      <div class="topbar-right">
+        {% if pending_count is defined and pending_count > 0 %}
+        <a href="/admin/bookings?status=Pending" class="notif-bell">
+          🔔 <span class="notif-count">{{ pending_count }}</span>
+          <span class="notif-label">Pending</span>
+        </a>
+        {% endif %}
+        <span class="topbar-admin">🛡️ {{ current_user.full_name }}</span>
+      </div>
+    </div>
+
+    <div class="admin-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}<span onclick="this.parentElement.remove()">×</span></div>
+        {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

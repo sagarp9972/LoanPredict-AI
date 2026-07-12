@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1>👤 My Profile</h1>
+    <p>Your personal details and complete loan activity.</p>
+  </div>
+</section>
+<section class="container section">
+  <div class="profile-grid">
+    <div class="card profile-card">
+      <div class="profile-avatar">{{ current_user.full_name[0].upper() }}</div>
+      <h2 class="profile-name">{{ current_user.full_name }}</h2>
+      <p class="profile-email">{{ current_user.email }}</p>
+      <div class="profile-details">
+        <div class="pd-row"><span class="pd-icon">📞</span><span>{{ current_user.phone }}</span></div>
+        <div class="pd-row"><span class="pd-icon">🎂</span><span>{{ current_user.dob }}</span></div>
+        <div class="pd-row"><span class="pd-icon">📍</span><span>{{ current_user.address }}</span></div>
+        <div class="pd-row"><span class="pd-icon">📅</span><span>Member since {{ current_user.created_at.strftime('%d %b %Y') }}</span></div>
+      </div>
+      <a href="/profile/edit" class="btn-primary" style="display:block;text-align:center;margin-top:16px">✏️ Edit Profile</a>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">📊 Loan Activity</h3>
+      <div class="profile-stats">
+        <div class="ps-item blue"><span class="ps-num">{{ stats.total_loans }}</span><span class="ps-lbl">Total</span></div>
+        <div class="ps-item orange"><span class="ps-num">{{ stats.pending_loans }}</span><span class="ps-lbl">Pending</span></div>
+        <div class="ps-item green"><span class="ps-num">{{ stats.active_loans }}</span><span class="ps-lbl">Active</span></div>
+        <div class="ps-item teal"><span class="ps-num">{{ stats.closed_loans }}</span><span class="ps-lbl">Closed</span></div>
+        <div class="ps-item purple"><span class="ps-num">₹{{ "{:,.0f}".format(stats.total_borrowed) }}</span><span class="ps-lbl">Borrowed</span></div>
+        <div class="ps-item amber"><span class="ps-num">₹{{ "{:,.0f}".format(stats.total_paid) }}</span><span class="ps-lbl">Paid</span></div>
+        <div class="ps-item red"><span class="ps-num">₹{{ "{:,.0f}".format(stats.total_balance) }}</span><span class="ps-lbl">Balance</span></div>
+      </div>
+    </div>
+  </div>
+
+  {% if bookings %}
+  <div class="card" style="margin-top:24px">
+    <h3 class="card-title">🕐 All Loan Bookings</h3>
+    <div class="table-wrap">
+      <table class="results-table">
+        <thead><tr><th>#</th><th>Loan</th><th>Applicant</th><th>Amount</th><th>EMI</th><th>Paid</th><th>Status</th><th>Admin Note</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+          {% for b in bookings %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ loan_types[b.loan_type]['icon'] if b.loan_type in loan_types else '🏦' }} {{ b.loan_name }}</strong></td>
+            <td>{{ b.applicant_name }}</td>
+            <td>₹{{ "{:,.0f}".format(b.loan_amount) }}</td>
+            <td>{% if b.status in ('Active','Closed') %}<span class="green-text">₹{{ "{:,.0f}".format(b.emi) }}/mo</span>{% else %}—{% endif %}</td>
+            <td>₹{{ "{:,.0f}".format(b.amount_paid) }}</td>
+            <td><span class="status-{{ b.status.lower() }}">
+              {% if b.status=='Pending' %}⏳ Pending
+              {% elif b.status=='Active' %}✅ Active
+              {% elif b.status=='Closed' %}🏁 Paid
+              {% elif b.status=='Rejected' %}❌ Rejected{% endif %}
+            </span></td>
+            <td style="font-size:12px;color:#6b7280">{{ b.admin_note[:40] if b.admin_note else '—' }}</td>
+            <td>{{ b.booking_date.strftime('%d %b %Y') }}</td>
+            <td><a href="/booking/{{ b.id }}" class="tbl-btn">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="text-align:center;margin-top:24px">
+    <a href="/all-loans" class="btn-primary">Apply for a Loan →</a>
+    <a href="/logout" class="btn-logout-big">Logout</a>
+  </div>
+</section>
+{% endblock %}

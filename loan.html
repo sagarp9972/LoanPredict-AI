@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.name }} — LoanPredict AI{% endblock %}
+{% block content %}
+
+<section class="loan-hero" style="--lc:{{ cfg.color }}">
+  <div class="container">
+    <div class="lh-inner">
+      <div class="lh-icon">{{ cfg.icon }}</div>
+      <div>
+        <h1>{{ cfg.name }}</h1>
+        <p>{{ cfg.description }}</p>
+        <div class="rate-chips">
+          <span class="chip green">Rate: {{ cfg.good_rate }}% p.a.</span>
+          <span class="chip blue">Up to ₹{{ "{:,.0f}".format(cfg.max_amount) }}</span>
+          <span class="chip purple">{{ cfg.max_tenure }} months max</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="benefits-card" style="border-left-color:{{ cfg.color }}">
+    <h3>✨ Key Benefits</h3>
+    <ul class="benefits-list">{% for b in cfg.benefits %}<li>{{ b }}</li>{% endfor %}</ul>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="card">
+    <div class="step-header">
+      <div class="step-badge" style="background:{{ cfg.color }}">Apply Now</div>
+      <h3 class="card-title" style="margin:0">{{ cfg.name }} Application</h3>
+    </div>
+
+    <form id="applyForm" novalidate>
+      <input type="hidden" id="loan_type" name="loan_type" value="{{ loan_type }}"/>
+
+      <h4 class="form-section-title">👤 Applicant Details</h4>
+      <div class="form-grid">
+        <div class="fg">
+          <label>Full Name <span class="req">*</span></label>
+          <input type="text" id="applicant_name" name="applicant_name" placeholder="e.g. Rajesh Kumar"/>
+          <span class="field-error hidden" id="err_name"></span>
+        </div>
+        <div class="fg">
+          <label>Phone Number <span class="req">*</span></label>
+          <input type="tel" id="applicant_phone" name="applicant_phone" placeholder="e.g. 9876543210" maxlength="10"/>
+          <span class="field-error hidden" id="err_phone"></span>
+        </div>
+        <div class="fg">
+          <label>Loan Amount (₹) <span class="req">*</span></label>
+          <input type="number" id="loan_amount" name="loan_amount" placeholder="e.g. {{ cfg.min_amount }}"/>
+          <span class="hint">Min ₹{{ "{:,.0f}".format(cfg.min_amount) }} – Max ₹{{ "{:,.0f}".format(cfg.max_amount) }}</span>
+          <span class="field-error hidden" id="err_amount"></span>
+        </div>
+        <div class="fg">
+          <label>Tenure (months) <span class="req">*</span></label>
+          <input type="number" id="tenure_months" name="tenure_months" placeholder="e.g. {{ cfg.max_tenure }}"/>
+          <span class="hint">Min 6 – Max {{ cfg.max_tenure }} months</span>
+          <span class="field-error hidden" id="err_tenure"></span>
+        </div>
+      </div>
+
+      <h4 class="form-section-title">📑 Required Documents <span class="req">* All required</span></h4>
+      <p class="doc-intro">All documents must be uploaded. Files are stored for admin review.</p>
+      <div class="doc-grid" id="docGrid">
+        {% for doc in cfg.documents %}
+        <div class="doc-item" id="docitem_{{ doc.id }}">
+          <div class="doc-icon">{{ doc.icon }}</div>
+          <div class="doc-info">
+            <h4>{{ doc.label }} <span class="req">*</span></h4>
+            <p>{{ doc.note }}</p>
+          </div>
+          <label class="doc-upload">
+            <input type="file" data-doc-id="{{ doc.id }}" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFile(this)"/>
+            <span id="docbtn_{{ doc.id }}">Choose File</span>
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div id="docErrorMsg" class="form-error-box hidden"></div>
+      <div id="formError" class="form-error-box hidden"></div>
+
+      <div class="doc-note">
+        <span>📌</span>
+        <p>All fields marked <span class="req">*</span> are required. After submission admin will review and approve your application.</p>
+      </div>
+
+      <button type="submit" class="btn-book-final" id="submitBtn" style="background:{{ cfg.color }}">
+        <span id="btnText">📋 Submit Application</span>
+        <span id="btnLoad" class="hidden">⏳ Submitting...</span>
+      </button>
+    </form>
+
+    <div id="bookedMsg" class="booked-msg hidden">
+      ✅ Application submitted! Awaiting admin approval. <a href="/my-loans">View My Bookings →</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MIN_AMOUNT = {{ cfg.min_amount }};
+const MAX_AMOUNT = {{ cfg.max_amount }};
+const MAX_TENURE = {{ cfg.max_tenure }};
+const TOTAL_DOCS = {{ cfg.documents|length }};
+const uploadedDocs = {};  // {docId: {name, b64}}
+
+async function handleFile(input) {
+  const docId = input.getAttribute('data-doc-id');
+  const btn   = document.getElementById('docbtn_' + docId);
+  const item  = document.getElementById('docitem_' + docId);
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];
+  // Read as base64
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const b64 = e.target.result.split(',')[1];
+    uploadedDocs[docId] = { name: file.name, data: b64 };
+    btn.textContent  = '✅ ' + file.name.substring(0,20);
+    btn.style.color  = '#16A34A';
+    btn.style.background = '#f0fdf4';
+    item.classList.add('doc-uploaded');
+    document.getElementById('docErrorMsg').classList.add('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearErrors() {
+  ['err_name','err_phone','err_amount','err_tenure'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el){el.textContent='';el.classList.add('hidden');}
+  });
+  document.getElementById('formError').classList.add('hidden');
+  document.getElementById('docErrorMsg').classList.add('hidden');
+}
+
+function setFieldError(id, msg) {
+  const el = document.getElementById(id);
+  if(el){el.textContent=msg;el.classList.remove('hidden');}
+}
+
+function validate(data) {
+  clearErrors(); let ok = true;
+  if (!data.applicant_name)  { setFieldError('err_name','Full name is required.'); ok=false; }
+  if (!data.applicant_phone) { setFieldError('err_phone','Phone number is required.'); ok=false; }
+  else if (!/^\d{10}$/.test(data.applicant_phone)) { setFieldError('err_phone','Phone must be exactly 10 digits.'); ok=false; }
+  if (!data.loan_amount) { setFieldError('err_amount','Loan amount is required.'); ok=false; }
+  else { const a=Number(data.loan_amount);
+    if(isNaN(a)||a<=0){setFieldError('err_amount','Enter a valid amount.');ok=false;}
+    else if(a<MIN_AMOUNT){setFieldError('err_amount','Minimum ₹'+MIN_AMOUNT.toLocaleString('en-IN')+'.');ok=false;}
+    else if(a>MAX_AMOUNT){setFieldError('err_amount','Maximum ₹'+MAX_AMOUNT.toLocaleString('en-IN')+'.');ok=false;}
+  }
+  if (!data.tenure_months) { setFieldError('err_tenure','Tenure is required.'); ok=false; }
+  else { const t=Number(data.tenure_months);
+    if(isNaN(t)||t<=0){setFieldError('err_tenure','Enter a valid tenure.');ok=false;}
+    else if(t<6){setFieldError('err_tenure','Minimum 6 months.');ok=false;}
+    else if(t>MAX_TENURE){setFieldError('err_tenure','Maximum '+MAX_TENURE+' months.');ok=false;}
+  }
+  if (Object.keys(uploadedDocs).length < TOTAL_DOCS) {
+    const missing = TOTAL_DOCS - Object.keys(uploadedDocs).length;
+    const el = document.getElementById('docErrorMsg');
+    el.textContent = '⚠️ '+missing+' document(s) still missing. Please upload all required documents.';
+    el.classList.remove('hidden'); el.scrollIntoView({behavior:'smooth',block:'center'}); ok=false;
+  }
+  return ok;
+}
+
+function collectData() {
+  const data = {};
+  document.getElementById('applyForm').querySelectorAll('input[name]')
+    .forEach(el => { data[el.name] = el.value.trim(); });
+  Object.entries(uploadedDocs).forEach(([id, f]) => {
+    data['doc_'+id+'_name'] = f.name;
+    data['doc_'+id+'_data'] = f.data;
+  });
+  return data;
+}
+
+document.getElementById('applyForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const data = collectData();
+  if (!validate(data)) {
+    const firstErr = document.querySelector('.field-error:not(.hidden)');
+    if (firstErr) firstErr.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  const btn = document.getElementById('submitBtn');
+  document.getElementById('btnText').classList.add('hidden');
+  document.getElementById('btnLoad').classList.remove('hidden');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/apply/{{ loan_type }}',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(res.status===401){window.location.href='/login';return;}
+    let json; try{json=await res.json();}catch{
+      document.getElementById('formError').textContent='⚠️ Server error. Try again.';
+      document.getElementById('formError').classList.remove('hidden');return;}
+    if(json.status==='success'){
+      document.getElementById('applyForm').style.display='none';
+      document.getElementById('bookedMsg').classList.remove('hidden');
+      document.getElementById('bookedMsg').scrollIntoView({behavior:'smooth',block:'center'});
+    } else {
+      document.getElementById('formError').textContent='⚠️ '+(json.message||'Something went wrong.');
+      document.getElementById('formError').classList.remove('hidden');
+      document.getElementById('formError').scrollIntoView({behavior:'smooth',block:'center'});
+    }
+  } catch(err){
+    document.getElementById('formError').textContent='⚠️ Connection error: '+err.message;
+    document.getElementById('formError').classList.remove('hidden');
+  } finally {
+    document.getElementById('btnText').classList.remove('hidden');
+    document.getElementById('btnLoad').classList.add('hidden');
+    btn.disabled=false;
+  }
+});
+</script>
+{% endblock %}

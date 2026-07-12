@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <a href="/my-loans" class="back-link">← My Bookings</a>
+    <h1>{{ cfg.icon if cfg else '🏦' }} {{ booking.loan_name }} — #{{ booking.id }}</h1>
+    <p>Applied {{ booking.booking_date.strftime('%d %B %Y, %I:%M %p') }}</p>
+  </div>
+</section>
+<section class="container section">
+  <div class="detail-grid">
+
+    <div class="card detail-card">
+      <h3 class="card-title">💰 Loan Summary</h3>
+      <div class="detail-rows">
+        <div class="dr"><span>Loan Type</span><span><strong>{{ booking.loan_name }}</strong></span></div>
+        <div class="dr"><span>Loan Amount</span><span class="green-text"><strong>₹{{ "{:,.0f}".format(booking.loan_amount) }}</strong></span></div>
+        <div class="dr"><span>Interest Rate</span><span>{{ booking.interest_rate }}% p.a.</span></div>
+        <div class="dr"><span>Tenure</span><span>{{ booking.tenure_months }} months</span></div>
+        <div class="dr"><span>Monthly EMI</span><span class="blue-text"><strong>₹{{ "{:,.0f}".format(booking.emi) }}</strong></span></div>
+        <div class="dr"><span>Total Interest</span><span class="red-text">₹{{ "{:,.0f}".format(booking.total_interest) }}</span></div>
+        <div class="dr"><span>Total Payment</span><span><strong>₹{{ "{:,.0f}".format(booking.total_payment) }}</strong></span></div>
+        <div class="dr"><span>EMIs Paid</span><span id="emisPaidLabel">{{ booking.emis_paid }} / {{ booking.tenure_months }}</span></div>
+        <div class="dr"><span>Amount Paid</span><span id="amountPaidLabel">₹{{ "{:,.0f}".format(booking.amount_paid) }}</span></div>
+        <div class="dr"><span>Remaining Balance</span><span class="red-text" id="balanceLabel"><strong>₹{{ "{:,.0f}".format(booking.balance) }}</strong></span></div>
+        <div class="dr"><span>Status</span>
+          <span class="status-{{ booking.status.lower() }}" id="statusLabel"><strong>
+            {% if booking.status=='Pending' %}⏳ Pending Approval
+            {% elif booking.status=='Active' %}✅ Active
+            {% elif booking.status=='Closed' %}🏁 Paid & Closed
+            {% elif booking.status=='Rejected' %}❌ Rejected{% endif %}
+          </strong></span>
+        </div>
+        {% if booking.admin_note %}
+        <div class="dr"><span>Admin Note</span><span>{{ booking.admin_note }}</span></div>
+        {% endif %}
+        {% if booking.approved_date %}
+        <div class="dr"><span>Approved On</span><span class="green-text">{{ booking.approved_date.strftime('%d %b %Y') }}</span></div>
+        {% endif %}
+        {% if booking.closed_date %}
+        <div class="dr"><span>Closed On</span><span>{{ booking.closed_date.strftime('%d %b %Y') }}</span></div>
+        {% endif %}
+      </div>
+
+      {% if booking.status == 'Active' %}
+      <div style="margin-top:18px">
+        <div class="bc-prog-labels">
+          <span>Paid: <span id="paidAmt">₹{{ "{:,.0f}".format(booking.amount_paid) }}</span></span>
+          <span>Balance: <span id="balAmt">₹{{ "{:,.0f}".format(booking.balance) }}</span></span>
+        </div>
+        <div class="bc-progress" style="height:14px">
+          <div class="bc-progress-bar" id="progressBar" style="width:{{ booking.progress_pct }}%"></div>
+        </div>
+        <p id="progressLabel" style="font-size:13px;color:#6b7280;margin-top:6px">
+          {{ booking.progress_pct }}% paid · {{ booking.emis_paid }}/{{ booking.tenure_months }} months
+        </p>
+        <div class="pay-actions">
+          <button class="btn-pay-emi" id="btnEmi" onclick="payNow('emi')">
+            💳 Pay EMI #{{ booking.next_emi_num }} (₹{{ "{:,.0f}".format(booking.emi) }})
+          </button>
+          <button class="btn-pay-full" id="btnFull" onclick="payNow('full')">
+            ✅ Pay Full &amp; Close Loan
+          </button>
+        </div>
+        <p id="payMsg" class="pay-msg hidden"></p>
+      </div>
+      {% elif booking.status == 'Pending' %}
+      <div class="pending-notice" style="margin-top:16px">⏳ Under review. Pay buttons appear once admin approves.</div>
+      {% elif booking.status == 'Closed' %}
+      <div class="closed-banner">🏁 Loan fully paid and closed.</div>
+      {% elif booking.status == 'Rejected' %}
+      <div class="rejected-notice" style="margin-top:16px">❌ Rejected.{% if booking.admin_note %} Reason: {{ booking.admin_note }}{% endif %}</div>
+      {% endif %}
+    </div>
+
+    <div class="card detail-card">
+      <h3 class="card-title">👤 Applicant Details</h3>
+      <div class="detail-rows">
+        <div class="dr"><span>Name</span><span><strong>{{ booking.applicant_name }}</strong></span></div>
+        <div class="dr"><span>Phone</span><span>{{ booking.applicant_phone }}</span></div>
+        <div class="dr"><span>Email</span><span>{{ booking.user.email }}</span></div>
+        <div class="dr"><span>DOB</span><span>{{ booking.user.dob }}</span></div>
+        <div class="dr"><span>Address</span><span>{{ booking.user.address }}</span></div>
+        <div class="dr"><span>Member Since</span><span>{{ booking.user.created_at.strftime('%d %b %Y') }}</span></div>
+      </div>
+    </div>
+
+    <div class="card detail-card">
+      <h3 class="card-title">📑 Documents Submitted</h3>
+      {% if cfg.documents %}
+      <div class="doc-checklist">
+        {% for doc in cfg.documents %}
+        <div class="doc-check-row {% if doc.id in docs and docs[doc.id].name %}submitted{% endif %}">
+          <span class="doc-check-icon">{{ doc.icon }}</span>
+          <span class="doc-check-label">{{ doc.label }}</span>
+          {% if doc.id in docs and docs[doc.id].name %}
+          <a href="/doc/{{ booking.id }}/{{ doc.id }}" target="_blank" class="doc-view-link">
+            📄 {{ docs[doc.id].name[:20] }}
+          </a>
+          {% else %}
+          <span class="doc-check-status missing">— Not uploaded</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+  <div style="text-align:center;margin-top:24px">
+    <a href="/my-loans" class="btn-primary">← Back to My Bookings</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const fmt = v => '₹' + Number(v).toLocaleString('en-IN',{maximumFractionDigits:0});
+let currentNextEmi = {{ booking.next_emi_num }};
+
+async function payNow(payType) {
+  const btnEmi  = document.getElementById('btnEmi');
+  const btnFull = document.getElementById('btnFull');
+  const msgEl   = document.getElementById('payMsg');
+  const origEmi  = btnEmi ? btnEmi.textContent : '';
+  const origFull = btnFull ? btnFull.textContent : '';
+  if(btnEmi)  { btnEmi.disabled=true;  btnEmi.textContent='⏳ Processing...'; }
+  if(btnFull) { btnFull.disabled=true; btnFull.textContent='⏳ Processing...'; }
+
+  try {
+    const res = await fetch('/booking/{{ booking.id }}/pay',{
+      method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({pay_type:payType})
+    });
+    if(res.status===401){window.location.href='/login';return;}
+    const json = await res.json();
+    if(json.status==='success'){
+      // Live update — no page reload for EMI
+      document.getElementById('amountPaidLabel').textContent = fmt(json.amount_paid);
+      document.getElementById('balanceLabel').innerHTML = '<strong>'+fmt(json.balance)+'</strong>';
+      document.getElementById('emisPaidLabel').textContent = json.emis_paid+' / {{ booking.tenure_months }}';
+      document.getElementById('paidAmt').textContent = fmt(json.amount_paid);
+      document.getElementById('balAmt').textContent  = fmt(json.balance);
+      document.getElementById('progressBar').style.width = json.progress_pct+'%';
+      document.getElementById('progressLabel').textContent =
+        json.progress_pct+'% paid · '+json.emis_paid+'/{{ booking.tenure_months }} months';
+
+      const paid_emi = json.paid_emi_num;
+      msgEl.innerHTML = payType==='full'
+        ? '✅ Loan fully paid and closed! 🏁'
+        : '✅ EMI #'+paid_emi+' paid successfully!';
+      msgEl.style.color='#16A34A'; msgEl.classList.remove('hidden');
+
+      if(json.loan_status==='Closed'){
+        setTimeout(()=>window.location.reload(),1200);
+      } else {
+        currentNextEmi = json.next_emi_num;
+        if(btnEmi){ btnEmi.textContent='💳 Pay EMI #'+currentNextEmi+' ({{ "{:,.0f}".format(booking.emi) }})'; btnEmi.disabled=false; }
+        if(btnFull){ btnFull.textContent=origFull; btnFull.disabled=false; }
+      }
+    } else {
+      msgEl.textContent='⚠️ '+(json.message||'Failed.'); msgEl.style.color='#DC2626'; msgEl.classList.remove('hidden');
+      if(btnEmi){btnEmi.textContent=origEmi;btnEmi.disabled=false;}
+      if(btnFull){btnFull.textContent=origFull;btnFull.disabled=false;}
+    }
+  } catch(err){
+    msgEl.textContent='⚠️ Error: '+err.message; msgEl.classList.remove('hidden');
+    if(btnEmi){btnEmi.textContent=origEmi;btnEmi.disabled=false;}
+    if(btnFull){btnFull.textContent=origFull;btnFull.disabled=false;}
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Login — LoanPredict AI</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="auth-body">
+<div class="auth-split">
+  <div class="auth-left" style="background:rgba(30,41,59,.95)">
+    <div class="auth-brand">
+      <div class="auth-logo">🛡️</div>
+      <h1 style="color:#fff">Admin Panel</h1>
+      <p style="color:rgba(255,255,255,.7)">Restricted access. Admin credentials required.</p>
+    </div>
+    <div class="auth-features" style="margin-top:24px">
+      <div class="af-item"><span class="af-icon">📊</span><span>Dashboard Overview</span></div>
+      <div class="af-item"><span class="af-icon">⏳</span><span>Approve / Reject Applications</span></div>
+      <div class="af-item"><span class="af-icon">👥</span><span>Manage Users</span></div>
+      <div class="af-item"><span class="af-icon">🔔</span><span>Pending Notifications</span></div>
+      <div class="af-item"><span class="af-icon">📑</span><span>View Documents</span></div>
+      <div class="af-item"><span class="af-icon">🏁</span><span>Loan Status Tracking</span></div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Admin Login</h2>
+      <p class="auth-sub">Enter your admin credentials to continue</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST" class="auth-form">
+        <div class="form-group full">
+          <label>Admin Email</label>
+          <input type="email" name="email" placeholder="admin@example.com" required autofocus/>
+        </div>
+        <div class="form-group full">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Your password" required/>
+        </div>
+        <button type="submit" class="btn-auth" style="background:#1e293b">🛡️ Login to Admin Panel</button>
+      </form>
+      <p class="auth-switch" style="margin-top:16px">
+        Not an admin? <a href="/login">User Login →</a>
+      </p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

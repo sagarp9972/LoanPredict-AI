@@ -1,0 +1,70 @@
+{% extends "admin_base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}📊 Dashboard{% endblock %}
+{% block content %}
+
+{% if stats.pending > 0 %}
+<div class="pending-alert-box">
+  <strong>🔔 {{ stats.pending }} application(s) awaiting approval!</strong>
+  <a href="/admin/bookings?status=Pending">Review Now →</a>
+</div>
+{% endif %}
+
+<div class="admin-stat-grid">
+  <div class="admin-stat blue"><span class="admin-stat-num">{{ stats.total_users }}</span><span class="admin-stat-lbl">Total Users</span></div>
+  <div class="admin-stat orange"><span class="admin-stat-num">{{ stats.pending }}</span><span class="admin-stat-lbl">⏳ Pending</span></div>
+  <div class="admin-stat green"><span class="admin-stat-num">{{ stats.active }}</span><span class="admin-stat-lbl">✅ Active</span></div>
+  <div class="admin-stat teal"><span class="admin-stat-num">{{ stats.closed }}</span><span class="admin-stat-lbl">🏁 Closed</span></div>
+  <div class="admin-stat red"><span class="admin-stat-num">{{ stats.rejected }}</span><span class="admin-stat-lbl">❌ Rejected</span></div>
+  <div class="admin-stat purple"><span class="admin-stat-num">₹{{ "{:,.0f}".format(stats.total_borrowed) }}</span><span class="admin-stat-lbl">Total Disbursed</span></div>
+</div>
+
+{% if loan_type_counts %}
+<div class="admin-table-card" style="padding:20px;margin-bottom:20px">
+  <div class="admin-table-title">📊 Applications by Loan Type</div>
+  <div style="padding:0 4px;margin-top:12px">
+    {% set total = stats.total_bookings if stats.total_bookings > 0 else 1 %}
+    {% for lt_name, cnt in loan_type_counts.items() %}
+    <div class="admin-bar-row">
+      <span class="admin-bar-label">{{ lt_name }}</span>
+      <div class="admin-bar-wrap"><div class="admin-bar" style="width:{{ (cnt/total*100)|int }}%"></div></div>
+      <span class="admin-bar-count">{{ cnt }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="admin-table-card">
+  <div class="admin-table-title">🕐 Recent Applications</div>
+  <div style="overflow-x:auto">
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Loan</th><th>Applicant</th><th>Email</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for b in bookings[:15] %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ loan_types[b.loan_type]['icon'] if b.loan_type in loan_types else '🏦' }} {{ b.loan_name }}</strong></td>
+          <td>{{ b.applicant_name }}</td>
+          <td><small>{{ b.user.email }}</small></td>
+          <td>₹{{ "{:,.0f}".format(b.loan_amount) }}</td>
+          <td>
+            {% if b.status=='Pending' %}<span class="pill-pending">⏳ Pending</span>
+            {% elif b.status=='Active' %}<span class="pill-active">✅ Active</span>
+            {% elif b.status=='Closed' %}<span class="pill-closed">🏁 Paid</span>
+            {% else %}<span class="pill-rejected">❌ Rejected</span>{% endif %}
+          </td>
+          <td>{{ b.booking_date.strftime('%d %b %Y') }}</td>
+          <td><a href="/admin/booking/{{ b.id }}" class="btn-action-blue">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if bookings|length > 15 %}
+  <div style="text-align:center;padding:14px">
+    <a href="/admin/bookings" class="btn-action-blue">View All {{ bookings|length }} →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

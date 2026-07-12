@@ -1,0 +1,37 @@
+{% extends "admin_base.html" %}
+{% block title %}All Bookings{% endblock %}
+{% block page_title %}🏦 {{ status_filter or 'All' }} Bookings{% endblock %}
+{% block content %}
+<div class="admin-table-card">
+  <div class="admin-table-title">
+    {{ bookings|length }} Applications
+    {% if status_filter %} — {{ status_filter }}{% endif %}
+  </div>
+  <div style="overflow-x:auto">
+    <table class="admin-table">
+      <thead><tr><th>#</th><th>Loan</th><th>Applicant</th><th>Phone</th><th>Account</th><th>Amount</th><th>EMI/mo</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ loan_types[b.loan_type]['icon'] if b.loan_type in loan_types else '🏦' }} {{ b.loan_name }}</strong></td>
+          <td>{{ b.applicant_name }}</td>
+          <td>{{ b.applicant_phone }}</td>
+          <td><small>{{ b.user.email }}</small></td>
+          <td>₹{{ "{:,.0f}".format(b.loan_amount) }}</td>
+          <td style="color:#16A34A;font-weight:600">₹{{ "{:,.0f}".format(b.emi) }}</td>
+          <td>
+            {% if b.status=='Pending' %}<span class="pill-pending">⏳ Pending</span>
+            {% elif b.status=='Active' %}<span class="pill-active">✅ Active</span>
+            {% elif b.status=='Closed' %}<span class="pill-closed">🏁 Paid</span>
+            {% else %}<span class="pill-rejected">❌ Rejected</span>{% endif %}
+          </td>
+          <td>{{ b.booking_date.strftime('%d %b %Y') }}</td>
+          <td><a href="/admin/booking/{{ b.id }}" class="btn-action-blue">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

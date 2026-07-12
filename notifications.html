@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Notifications — LoanPredict AI{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <h1>🔔 Notifications</h1>
+    <p>Updates on your loan applications and messages from admin.</p>
+  </div>
+</section>
+<section class="container section">
+  {% if notifs %}
+  <div class="notif-list">
+    {% for n in notifs %}
+    <div class="notif-card notif-{{ n.notif_type }}">
+      <div class="notif-icon">
+        {% if n.notif_type=='success' %}✅
+        {% elif n.notif_type=='danger' %}❌
+        {% elif n.notif_type=='warning' %}⚠️
+        {% else %}ℹ️{% endif %}
+      </div>
+      <div class="notif-body">
+        <h4>{{ n.title }}</h4>
+        <p>{{ n.message }}</p>
+        <span class="notif-time">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+        {% if n.booking_id %}
+        <a href="/booking/{{ n.booking_id }}" class="notif-link">View Booking →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🔔</div>
+    <h3>No Notifications Yet</h3>
+    <p>You'll be notified when your loan application status changes.</p>
+    <a href="/" class="btn-primary">Explore Loans →</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

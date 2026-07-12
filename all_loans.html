@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}All Loans — LoanPredict AI{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container"><h1>All Loan Types</h1><p>Complete guide and comparison of all 7 loan products.</p></div>
+</section>
+<section class="container section">
+  {% for key, cfg in loan_types.items() %}
+  <div class="loan-detail-card" style="border-left-color:{{ cfg.color }}">
+    <div class="ldc-header">
+      <span style="font-size:40px">{{ cfg.icon }}</span>
+      <div>
+        <h2>{{ cfg.name }}</h2>
+        <div class="rate-chips">
+          <span class="chip green">{{ cfg.good_rate }}% p.a.</span>
+          <span class="chip blue">Up to ₹{{ "{:,.0f}".format(cfg.max_amount) }}</span>
+        </div>
+      </div>
+      <a href="/loan/{{ key }}" class="btn-check-eligibility" style="background:{{ cfg.color }};margin-left:auto">Apply Now →</a>
+    </div>
+    <p style="color:#4b5563;margin:12px 0;line-height:1.7">{{ cfg.description }}</p>
+    <div class="ldc-body">
+      <div>
+        <h4>✅ Benefits</h4>
+        <ul class="benefits-list">{% for b in cfg.benefits %}<li>{{ b }}</li>{% endfor %}</ul>
+      </div>
+      <div>
+        <h4>📊 Quick Facts</h4>
+        <table class="mini-table">
+          <tr><td>Interest Rate</td><td class="green-text"><strong>{{ cfg.good_rate }}% p.a.</strong></td></tr>
+          <tr><td>Min Amount</td><td>₹{{ "{:,.0f}".format(cfg.min_amount) }}</td></tr>
+          <tr><td>Max Amount</td><td>₹{{ "{:,.0f}".format(cfg.max_amount) }}</td></tr>
+          <tr><td>Max Tenure</td><td>{{ cfg.max_tenure }} months</td></tr>
+          <tr><td>Required Docs</td><td>{{ cfg.documents|length }} documents</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

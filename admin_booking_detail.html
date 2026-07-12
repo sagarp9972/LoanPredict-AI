@@ -1,0 +1,176 @@
+{% extends "admin_base.html" %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block page_title %}{{ cfg.icon if cfg else '🏦' }} {{ booking.loan_name }} — Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+
+{% if booking.status == 'Pending' %}
+<div class="approve-panel">
+  <h3>📋 Action Required</h3>
+  <p>Review details below then approve or reject this application.</p>
+  <div class="approve-note-wrap">
+    <label>Admin Note (optional)</label>
+    <textarea id="adminNote" rows="2" placeholder="e.g. Documents verified. Approved."></textarea>
+  </div>
+  <div class="approve-action-btns">
+    <button class="btn-action-green" onclick="doAction('approve')">✅ Approve Application</button>
+    <button class="btn-action-red"   onclick="doAction('reject')">❌ Reject Application</button>
+  </div>
+  <p id="actionMsg" class="action-msg hidden"></p>
+</div>
+{% elif booking.status == 'Active' %}
+<div class="approve-panel approved">
+  <h3>✅ Approved — Loan Active</h3>
+  <p>Approved {{ booking.approved_date.strftime('%d %B %Y') if booking.approved_date else '' }}.{% if booking.admin_note %} Note: {{ booking.admin_note }}{% endif %}</p>
+  <p style="color:#64748b;font-size:13px;margin-top:6px">This loan is active and cannot be changed.</p>
+</div>
+{% elif booking.status == 'Rejected' %}
+<div class="approve-panel rejected">
+  <h3>❌ Rejected</h3>
+  <p>{% if booking.admin_note %}Reason: {{ booking.admin_note }}{% endif %}</p>
+  <p style="color:#64748b;font-size:13px;margin-top:6px">This application is rejected and cannot be changed.</p>
+</div>
+{% elif booking.status == 'Closed' %}
+<div class="approve-panel closed">
+  <h3>🏁 Fully Paid & Closed</h3>
+  <p>Closed {{ booking.closed_date.strftime('%d %B %Y') if booking.closed_date else '' }}.</p>
+</div>
+{% endif %}
+
+<!-- Send message to user -->
+<div class="approve-panel" style="border-left-color:#3b82f6;margin-top:0">
+  <h3>💬 Send Message to User</h3>
+  <div class="approve-note-wrap">
+    <label>Message</label>
+    <textarea id="adminMsg" rows="2" placeholder="Type a message for this applicant..."></textarea>
+  </div>
+  <button class="btn-action-blue" onclick="sendMsg()">📨 Send Message</button>
+  <p id="msgStatus" class="action-msg hidden"></p>
+</div>
+
+<div class="admin-detail-grid">
+  <div class="admin-detail-card">
+    <div class="admin-detail-title">💰 Loan Summary</div>
+    <div class="adr"><span>Loan Type</span><span><strong>{{ booking.loan_name }}</strong></span></div>
+    <div class="adr"><span>Loan Amount</span><span style="color:#16A34A"><strong>₹{{ "{:,.0f}".format(booking.loan_amount) }}</strong></span></div>
+    <div class="adr"><span>Interest Rate</span><span>{{ booking.interest_rate }}% p.a.</span></div>
+    <div class="adr"><span>Tenure</span><span>{{ booking.tenure_months }} months</span></div>
+    <div class="adr"><span>Monthly EMI</span><span style="color:#2563EB"><strong>₹{{ "{:,.0f}".format(booking.emi) }}</strong></span></div>
+    <div class="adr"><span>Total Interest</span><span style="color:#DC2626">₹{{ "{:,.0f}".format(booking.total_interest) }}</span></div>
+    <div class="adr"><span>Total Payment</span><span><strong>₹{{ "{:,.0f}".format(booking.total_payment) }}</strong></span></div>
+    <div class="adr"><span>EMIs Paid</span><span>{{ booking.emis_paid }} / {{ booking.tenure_months }}</span></div>
+    <div class="adr"><span>Amount Paid</span><span>₹{{ "{:,.0f}".format(booking.amount_paid) }}</span></div>
+    <div class="adr"><span>Balance</span><span style="color:#DC2626">₹{{ "{:,.0f}".format(booking.balance) }}</span></div>
+    <div class="adr"><span>Status</span><span>
+      {% if booking.status=='Pending' %}<span class="pill-pending">⏳ Pending</span>
+      {% elif booking.status=='Active' %}<span class="pill-active">✅ Active</span>
+      {% elif booking.status=='Closed' %}<span class="pill-closed">🏁 Paid</span>
+      {% else %}<span class="pill-rejected">❌ Rejected</span>{% endif %}
+    </span></div>
+    {% if booking.admin_note %}<div class="adr"><span>Admin Note</span><span>{{ booking.admin_note }}</span></div>{% endif %}
+    {% if booking.approved_date %}<div class="adr"><span>Approved</span><span style="color:#16A34A">{{ booking.approved_date.strftime('%d %b %Y') }}</span></div>{% endif %}
+    {% if booking.closed_date %}<div class="adr"><span>Closed</span><span>{{ booking.closed_date.strftime('%d %b %Y') }}</span></div>{% endif %}
+
+    {% if booking.status in ('Active','Closed') %}
+    <div style="margin-top:14px">
+      <div class="admin-prog-labels">
+        <span>Paid: ₹{{ "{:,.0f}".format(booking.amount_paid) }}</span>
+        <span>Balance: ₹{{ "{:,.0f}".format(booking.balance) }}</span>
+      </div>
+      <div class="admin-prog-bar-wrap">
+        <div class="admin-prog-bar" style="width:{{ booking.progress_pct }}%"></div>
+      </div>
+      <small style="color:#64748b">{{ booking.progress_pct }}% paid · {{ booking.emis_paid }}/{{ booking.tenure_months }} months</small>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="admin-detail-card">
+    <div class="admin-detail-title">👤 Applicant & Account</div>
+    <div class="adr"><span>Applicant Name</span><span><strong>{{ booking.applicant_name }}</strong></span></div>
+    <div class="adr"><span>Phone</span><span>{{ booking.applicant_phone }}</span></div>
+    <div class="adr"><span>Account Email</span><span>{{ booking.user.email }}</span></div>
+    <div class="adr"><span>Account Phone</span><span>{{ booking.user.phone }}</span></div>
+    <div class="adr"><span>Date of Birth</span><span>{{ booking.user.dob }}</span></div>
+    <div class="adr"><span>Address</span><span>{{ booking.user.address }}</span></div>
+    <div class="adr"><span>Member Since</span><span>{{ booking.user.created_at.strftime('%d %b %Y') }}</span></div>
+    <div class="adr"><span>Total Applications</span><span>{{ booking.user.bookings|length }}</span></div>
+  </div>
+
+  <div class="admin-detail-card">
+    <div class="admin-detail-title">📑 Documents Submitted</div>
+    {% if cfg.documents %}
+    <div class="doc-checklist">
+      {% for doc in cfg.documents %}
+      <div class="dcc-row {% if doc.id in docs and docs[doc.id].name %}ok{% endif %}">
+        <span class="dcc-icon">{{ doc.icon }}</span>
+        <span class="dcc-label">{{ doc.label }}</span>
+        {% if doc.id in docs and docs[doc.id].name %}
+        <a href="/doc/{{ booking.id }}/{{ doc.id }}" target="_blank" class="dcc-status-ok" style="text-decoration:none">
+          📄 {{ docs[doc.id].name[:18] }}
+        </a>
+        {% else %}
+        <span class="dcc-status-missing">— Missing</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div style="margin-top:20px">
+  <a href="/admin/bookings" class="btn-action-blue">← Back to All Bookings</a>
+  <a href="/admin/user/{{ booking.user_id }}" class="btn-action-gray" style="margin-left:10px">👤 View User Profile</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function doAction(action) {
+  const note = document.getElementById('adminNote') ? document.getElementById('adminNote').value.trim() : '';
+  const msgEl = document.getElementById('actionMsg');
+  document.querySelectorAll('.approve-action-btns button').forEach(b => b.disabled=true);
+  try {
+    const res  = await fetch('/admin/booking/{{ booking.id }}/action',{
+      method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action,note})
+    });
+    const json = await res.json();
+    if(json.status==='success'){
+      msgEl.textContent = action==='approve' ? '✅ Approved! User notified.' : '❌ Rejected. User notified.';
+      msgEl.style.color = action==='approve' ? '#16a34a' : '#dc2626';
+      msgEl.classList.remove('hidden');
+      setTimeout(()=>window.location.reload(),1000);
+    } else {
+      msgEl.textContent='⚠️ '+(json.message||'Failed.');
+      msgEl.style.color='#dc2626'; msgEl.classList.remove('hidden');
+      document.querySelectorAll('.approve-action-btns button').forEach(b=>b.disabled=false);
+    }
+  } catch(e){
+    msgEl.textContent='⚠️ Error: '+e.message; msgEl.classList.remove('hidden');
+    document.querySelectorAll('.approve-action-btns button').forEach(b=>b.disabled=false);
+  }
+}
+
+async function sendMsg() {
+  const msg = document.getElementById('adminMsg').value.trim();
+  const statusEl = document.getElementById('msgStatus');
+  if(!msg){statusEl.textContent='⚠️ Please enter a message.';statusEl.style.color='#dc2626';statusEl.classList.remove('hidden');return;}
+  try {
+    const res = await fetch('/admin/send-message',{
+      method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({user_id:{{ booking.user_id }},booking_id:{{ booking.id }},
+        title:'Message from Admin — {{ booking.loan_name }}',message:msg})
+    });
+    const json = await res.json();
+    if(json.status==='success'){
+      statusEl.textContent='✅ Message sent to user.';statusEl.style.color='#16a34a';
+      document.getElementById('adminMsg').value='';
+    } else { statusEl.textContent='⚠️ '+(json.message||'Failed.'); statusEl.style.color='#dc2626'; }
+    statusEl.classList.remove('hidden');
+  } catch(e){statusEl.textContent='⚠️ Error: '+e.message;statusEl.classList.remove('hidden');}
+}
+</script>
+{% endblock %}

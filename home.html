@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Home — LoanPredict AI{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <h1>Apply for Your Loan<br/>Quickly &amp; Easily</h1>
+    <p>Choose from 7 loan types, fill your details, upload documents, and get your loan approved fast.</p>
+    <div class="hero-badges">
+      <span class="badge b-blue">7 Loan Types</span>
+    </div>
+    <a href="/all-loans" class="btn-hero">Explore All Loans →</a>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="container section">
+  <h2 class="section-title">How It Works</h2>
+  <div class="steps-grid">
+    <div class="step"><div class="step-n">01</div><h4>Register & Login</h4><p>Create your account with basic personal details.</p></div>
+    <div class="step"><div class="step-n">02</div><h4>Choose Your Loan</h4><p>Select from 7 loan types based on your requirement.</p></div>
+    <div class="step"><div class="step-n">03</div><h4>Upload Documents</h4><p>Fill applicant info and upload all required documents.</p></div>
+    <div class="step"><div class="step-n">04</div><h4>Admin Approval</h4><p>Our team reviews your application and approves it.</p></div>
+    <div class="step"><div class="step-n">05</div><h4>Loan Disbursed</h4><p>Once approved, loan amount is sent to your account.</p></div>
+    <div class="step"><div class="step-n">06</div><h4>Repay EMIs</h4><p>Track and pay EMIs monthly from My Bookings.</p></div>
+  </div>
+</section>
+
+<!-- Rate comparison table -->
+<section class="container section">
+  <h2 class="section-title">Interest Rate Comparison</h2>
+  <p class="section-sub">Compare rates, amounts and tenure across all 7 loan types.</p>
+  <div class="table-wrap">
+    <table class="info-table">
+      <thead>
+        <tr><th>Loan Type</th><th>Interest Rate</th><th>Min Amount</th><th>Max Amount</th><th>Max Tenure</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for key, cfg in loan_types.items() %}
+        <tr>
+          <td><strong>{{ cfg.icon }} {{ cfg.name }}</strong></td>
+          <td class="green-text"><strong>{{ cfg.good_rate }}% p.a.</strong></td>
+          <td>₹{{ "{:,.0f}".format(cfg.min_amount) }}</td>
+          <td>₹{{ "{:,.0f}".format(cfg.max_amount) }}</td>
+          <td>{{ cfg.max_tenure }} months</td>
+          <td><a href="/loan/{{ key }}" class="tbl-btn" style="background:{{ cfg.color }}">Apply</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Loan benefits highlights -->
+<section class="container section">
+  <h2 class="section-title">Why Choose LoanPredict AI?</h2>
+  <div class="why-grid">
+    <div class="why-card"><span class="why-icon">⚡</span><h4>Fast Approval</h4><p>Applications reviewed quickly by our admin team.</p></div>
+    <div class="why-card"><span class="why-icon">🔒</span><h4>Secure & Safe</h4><p>Your documents and data are fully protected.</p></div>
+    <div class="why-card"><span class="why-icon">📊</span><h4>Track Everything</h4><p>Monitor EMIs, balance, and payment history in one place.</p></div>
+    <div class="why-card"><span class="why-icon">💰</span><h4>Low Interest Rates</h4><p>Competitive rates starting from just 7% p.a.</p></div>
+    <div class="why-card"><span class="why-icon">📋</span><h4>7 Loan Types</h4><p>Home, Vehicle, Business, Gold, Education, Land & Agriculture.</p></div>
+    <div class="why-card"><span class="why-icon">📱</span><h4>Easy Application</h4><p>Simple form, clear document list — apply in minutes.</p></div>
+  </div>
+</section>
+
+{% endblock %}

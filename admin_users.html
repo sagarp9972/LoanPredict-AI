@@ -1,0 +1,45 @@
+{% extends "admin_base.html" %}
+{% block title %}All Users{% endblock %}
+{% block page_title %}👥 All Users{% endblock %}
+{% block content %}
+<div class="admin-table-card">
+  <div class="admin-table-title">👥 {{ users|length }} Registered Users</div>
+  <div style="overflow-x:auto">
+    <table class="admin-table">
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>DOB</th><th>Address</th><th>Joined</th><th>Loans</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ u.full_name }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.phone }}</td>
+          <td>{{ u.dob }}</td>
+          <td>{{ u.address[:30] }}{% if u.address|length > 30 %}…{% endif %}</td>
+          <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>{{ u.bookings|length }}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap">
+            <a href="/admin/user/{{ u.id }}" class="btn-action-blue">View</a>
+           
+            <button class="btn-action-red" onclick="deleteUser({{ u.id }})">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function deleteUser(uid) {
+  if(!confirm('Delete this user and all their data?')) return;
+  const res  = await fetch('/admin/user/'+uid+'/delete',{method:'POST',credentials:'same-origin'});
+  const json = await res.json();
+  if(json.status==='success') window.location.reload();
+  else alert(json.message||'Failed.');
+}
+</script>
+{% endblock %}

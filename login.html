@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Login — LoanPredict AI</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="auth-body">
+
+<div class="auth-split">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo">🏦</div>
+      <h1>LoanPredict AI</h1>
+      <p>Apply for 7 loan types quickly — fill your details, upload documents, and track your loans in one place.</p>
+    </div>
+    
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Welcome Back</h2>
+      <p class="auth-sub">Login to apply for a loan</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="form-group full">
+          <label>Email Address</label>
+          <input type="email" name="email" placeholder="rajesh@email.com" required autofocus/>
+        </div>
+        <div class="form-group full">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="Your password" required/>
+        </div>
+        <button type="submit" class="btn-auth">Login →</button>
+      </form>
+      <p class="auth-switch">Don't have an account? <a href="/register">Register here</a></p>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

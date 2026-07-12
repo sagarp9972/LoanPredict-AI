@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — LoanPredict AI{% endblock %}
+{% block content %}
+
+<section class="page-header">
+  <div class="container">
+    <h1>📋 My Loan Bookings</h1>
+    <p>Track all your loan applications and repayments.</p>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="summary-grid">
+    <div class="sum-card orange"><span class="sum-icon">⏳</span><div><span class="sum-num">{{ pending_count }}</span><span class="sum-lbl">Pending Approval</span></div></div>
+    <div class="sum-card green"><span class="sum-icon">✅</span><div><span class="sum-num">{{ active_count }}</span><span class="sum-lbl">Active Loans</span></div></div>
+    <div class="sum-card teal"><span class="sum-icon">🏁</span><div><span class="sum-num">{{ closed_count }}</span><span class="sum-lbl">Completed</span></div></div>
+    <div class="sum-card red"><span class="sum-icon">❌</span><div><span class="sum-num">{{ rejected_count }}</span><span class="sum-lbl">Rejected</span></div></div>
+    <div class="sum-card purple"><span class="sum-icon">💰</span><div><span class="sum-num">₹{{ "{:,.0f}".format(total_borrowed) }}</span><span class="sum-lbl">Total Borrowed</span></div></div>
+    <div class="sum-card amber"><span class="sum-icon">📥</span><div><span class="sum-num">₹{{ "{:,.0f}".format(total_paid) }}</span><span class="sum-lbl">Total Paid</span></div></div>
+  </div>
+
+  {% if bookings %}
+  <div class="bookings-grid">
+    {% for b in bookings %}
+    <div class="booking-card bc-{{ b.status.lower() }}">
+      <div class="bc-header">
+        <div class="bc-loan-info">
+          <span class="bc-icon">{{ loan_types[b.loan_type]['icon'] if b.loan_type in loan_types else '🏦' }}</span>
+          <div>
+            <h4>{{ b.loan_name }}</h4>
+            <span class="bc-date">Applied: {{ b.booking_date.strftime('%d %b %Y') }}</span>
+          </div>
+        </div>
+        <span class="status-{{ b.status.lower() }}">
+          {% if b.status=='Pending' %}⏳ Pending
+          {% elif b.status=='Active' %}✅ Active
+          {% elif b.status=='Closed' %}🏁 Paid
+          {% elif b.status=='Rejected' %}❌ Rejected
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="bc-body">
+        <div class="bc-row">
+          <div class="bc-item"><span class="bc-label">Applicant</span><span class="bc-val">{{ b.applicant_name }}</span></div>
+          <div class="bc-item"><span class="bc-label">Loan Amount</span><span class="bc-val">₹{{ "{:,.0f}".format(b.loan_amount) }}</span></div>
+          <div class="bc-item"><span class="bc-label">Rate</span><span class="bc-val">{{ b.interest_rate }}% p.a.</span></div>
+          {% if b.status in ('Active','Closed') %}
+          <div class="bc-item"><span class="bc-label">Monthly EMI</span><span class="bc-val green-text">₹{{ "{:,.0f}".format(b.emi) }}</span></div>
+          {% endif %}
+        </div>
+
+        {% if b.status in ('Active','Closed') %}
+        <div class="bc-progress-wrap">
+          <div class="bc-prog-labels">
+            <span>Paid: ₹{{ "{:,.0f}".format(b.amount_paid) }}</span>
+            <span>Balance: ₹{{ "{:,.0f}".format(b.balance) }}</span>
+          </div>
+          <div class="bc-progress">
+            <div class="bc-progress-bar" style="width:{{ b.progress_pct }}%"></div>
+          </div>
+          <span class="bc-pct">{{ b.progress_pct }}% paid · {{ b.months_paid }}/{{ b.tenure_months }} months</span>
+        </div>
+        {% endif %}
+
+        {% if b.status == 'Pending' %}
+        <div class="pending-notice">⏳ Under review — admin will approve or reject shortly.</div>
+        {% elif b.status == 'Rejected' %}
+        <div class="rejected-notice">❌ Rejected.{% if b.admin_note %} Reason: {{ b.admin_note }}{% endif %}</div>
+        {% elif b.status == 'Active' and b.approved_date %}
+        <div style="font-size:12px;color:#16A34A;margin-top:6px">✅ Approved on {{ b.approved_date.strftime('%d %b %Y') }}{% if b.admin_note %} — {{ b.admin_note }}{% endif %}</div>
+        {% endif %}
+
+        <div class="bc-footer">
+          <a href="/booking/{{ b.id }}" class="bc-detail-btn">View Details →</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📂</div>
+    <h3>No Loan Applications Yet</h3>
+    <p>Apply for any loan type to get started.</p>
+    <a href="/all-loans" class="btn-primary">Explore Loans →</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
